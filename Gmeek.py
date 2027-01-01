@@ -129,8 +129,16 @@ class GMEEK():
         payload = {"text": mdstr, "mode": "gfm"}
         headers = {"Authorization": "token {}".format(self.options.github_token)}
         try:
-            response = requests.post("https://api.github.com/markdown", json=payload, headers=headers)
-            response.raise_for_status()  # Raises an exception if status code is not 200
+            # affweb: GitHub markdown API 偶发 403/429 限流，退避重试 5 次
+            for attempt in range(5):
+                response = requests.post("https://api.github.com/markdown", json=payload, headers=headers)
+                if response.status_code == 200:
+                    break
+                if response.status_code in (403, 429) and attempt < 4:
+                    print("markdown2html rate limited, retry {} ...".format(attempt + 1))
+                    time.sleep(20 * (attempt + 1))
+                    continue
+                response.raise_for_status()
             return response.text
         except requests.RequestException as e:
             raise Exception("markdown2html error: {}".format(e))
@@ -312,94 +320,95 @@ class GMEEK():
         feed.rss_file(self.root_dir+'rss.xml')
 
     def addOnePostJson(self,issue):
-        if len(issue.labels)>=1:
-            if issue.labels[0].name in self.blogBase["singlePage"]:
-                listJsonName='singeListJson'
-                htmlFile='{}.html'.format(self.createFileName(issue,useLabel=True))
-                gen_Html = self.root_dir+htmlFile
-            else:
-                listJsonName='postListJson'
-                htmlFile='{}.html'.format(self.createFileName(issue))
-                gen_Html = self.post_dir+htmlFile
+        # affweb: 没有标签的 issue 也作为文章发布，归入默认标签「随笔」
+        labels=[label.name for label in issue.labels] or ["随笔"]
+        if issue.labels and issue.labels[0].name in self.blogBase["singlePage"]:
+            listJsonName='singeListJson'
+            htmlFile='{}.html'.format(self.createFileName(issue,useLabel=True))
+            gen_Html = self.root_dir+htmlFile
+        else:
+            listJsonName='postListJson'
+            htmlFile='{}.html'.format(self.createFileName(issue))
+            gen_Html = self.post_dir+htmlFile
 
-            postNum="P"+str(issue.number)
-            self.blogBase[listJsonName][postNum]=json.loads('{}')
-            self.blogBase[listJsonName][postNum]["htmlDir"]=gen_Html
-            self.blogBase[listJsonName][postNum]["labels"]=[label.name for label in issue.labels]
-            self.blogBase[listJsonName][postNum]["postTitle"]=issue.title
-            self.blogBase[listJsonName][postNum]["postUrl"]=urllib.parse.quote(gen_Html[len(self.root_dir):])
+        postNum="P"+str(issue.number)
+        self.blogBase[listJsonName][postNum]=json.loads('{}')
+        self.blogBase[listJsonName][postNum]["htmlDir"]=gen_Html
+        self.blogBase[listJsonName][postNum]["labels"]=labels
+        self.blogBase[listJsonName][postNum]["postTitle"]=issue.title
+        self.blogBase[listJsonName][postNum]["postUrl"]=urllib.parse.quote(gen_Html[len(self.root_dir):])
 
-            self.blogBase[listJsonName][postNum]["postSourceUrl"]="https://github.com/"+options.repo_name+"/issues/"+str(issue.number)
-            self.blogBase[listJsonName][postNum]["commentNum"]=issue.get_comments().totalCount
+        self.blogBase[listJsonName][postNum]["postSourceUrl"]="https://github.com/"+options.repo_name+"/issues/"+str(issue.number)
+        self.blogBase[listJsonName][postNum]["commentNum"]=issue.get_comments().totalCount
 
-            if issue.body==None:
-                self.blogBase[listJsonName][postNum]["description"]=''
-                self.blogBase[listJsonName][postNum]["wordCount"]=0
-            else:
-                self.blogBase[listJsonName][postNum]["wordCount"]=len(issue.body)
-                if self.blogBase["rssSplit"]=="sentence":
-                    if self.blogBase["i18n"]=="CN":
-                        period="。"
-                    else:
-                        period="."
+        if issue.body==None:
+            self.blogBase[listJsonName][postNum]["description"]=''
+            self.blogBase[listJsonName][postNum]["wordCount"]=0
+        else:
+            self.blogBase[listJsonName][postNum]["wordCount"]=len(issue.body)
+            if self.blogBase["rssSplit"]=="sentence":
+                if self.blogBase["i18n"]=="CN":
+                    period="。"
                 else:
-                    period=self.blogBase["rssSplit"]
-                self.blogBase[listJsonName][postNum]["description"]=issue.body.split(period)[0].replace("\"", "\'")+period
-                
-            self.blogBase[listJsonName][postNum]["top"]=0
-            for event in issue.get_events():
-                if event.event=="pinned":
-                    self.blogBase[listJsonName][postNum]["top"]=1
-                elif event.event=="unpinned":
-                    self.blogBase[listJsonName][postNum]["top"]=0
-
-            try:
-                postConfig=json.loads(issue.body.split("\r\n")[-1:][0].split("##")[1])
-                print("Has Custom JSON parameters")
-                print(postConfig)
-            except:
-                postConfig={}
-
-            if "timestamp" in postConfig:
-                self.blogBase[listJsonName][postNum]["createdAt"]=postConfig["timestamp"]
+                    period="."
             else:
-                self.blogBase[listJsonName][postNum]["createdAt"]=int(time.mktime(issue.created_at.timetuple()))
+                period=self.blogBase["rssSplit"]
+            self.blogBase[listJsonName][postNum]["description"]=issue.body.split(period)[0].replace("\"", "\'")+period
             
-            if "style" in postConfig:
-                self.blogBase[listJsonName][postNum]["style"]=self.blogBase["style"]+str(postConfig["style"])
-            else:
-                self.blogBase[listJsonName][postNum]["style"]=self.blogBase["style"]
+        self.blogBase[listJsonName][postNum]["top"]=0
+        for event in issue.get_events():
+            if event.event=="pinned":
+                self.blogBase[listJsonName][postNum]["top"]=1
+            elif event.event=="unpinned":
+                self.blogBase[listJsonName][postNum]["top"]=0
 
-            if "script" in postConfig:
-                self.blogBase[listJsonName][postNum]["script"]=self.blogBase["script"]+str(postConfig["script"])
-            else:
-                self.blogBase[listJsonName][postNum]["script"]=self.blogBase["script"]
+        try:
+            postConfig=json.loads(issue.body.split("\r\n")[-1:][0].split("##")[1])
+            print("Has Custom JSON parameters")
+            print(postConfig)
+        except:
+            postConfig={}
 
-            if "head" in postConfig:
-                self.blogBase[listJsonName][postNum]["head"]=self.blogBase["head"]+str(postConfig["head"])
-            else:
-                self.blogBase[listJsonName][postNum]["head"]=self.blogBase["head"]
+        if "timestamp" in postConfig:
+            self.blogBase[listJsonName][postNum]["createdAt"]=postConfig["timestamp"]
+        else:
+            self.blogBase[listJsonName][postNum]["createdAt"]=int(time.mktime(issue.created_at.timetuple()))
+        
+        if "style" in postConfig:
+            self.blogBase[listJsonName][postNum]["style"]=self.blogBase["style"]+str(postConfig["style"])
+        else:
+            self.blogBase[listJsonName][postNum]["style"]=self.blogBase["style"]
 
-            if "ogImage" in postConfig:
-                self.blogBase[listJsonName][postNum]["ogImage"]=postConfig["ogImage"]
-            else:
-                self.blogBase[listJsonName][postNum]["ogImage"]=self.blogBase["ogImage"]
+        if "script" in postConfig:
+            self.blogBase[listJsonName][postNum]["script"]=self.blogBase["script"]+str(postConfig["script"])
+        else:
+            self.blogBase[listJsonName][postNum]["script"]=self.blogBase["script"]
 
-            thisTime=datetime.datetime.fromtimestamp(self.blogBase[listJsonName][postNum]["createdAt"])
-            thisTime=thisTime.astimezone(self.TZ)
-            thisYear=thisTime.year
-            self.blogBase[listJsonName][postNum]["createdDate"]=thisTime.strftime("%Y-%m-%d")
-            self.blogBase[listJsonName][postNum]["dateLabelColor"]=self.blogBase["yearColorList"][int(thisYear)%len(self.blogBase["yearColorList"])]
+        if "head" in postConfig:
+            self.blogBase[listJsonName][postNum]["head"]=self.blogBase["head"]+str(postConfig["head"])
+        else:
+            self.blogBase[listJsonName][postNum]["head"]=self.blogBase["head"]
 
-            mdFileName=re.sub(r'[<>:/\\|?*\"]|[\0-\31]', '-', issue.title)
-            f = open(self.backup_dir+mdFileName+".md", 'w', encoding='UTF-8')
-            
-            if issue.body==None:
-                f.write('')
-            else:
-                f.write(issue.body)
-            f.close()
-            return listJsonName
+        if "ogImage" in postConfig:
+            self.blogBase[listJsonName][postNum]["ogImage"]=postConfig["ogImage"]
+        else:
+            self.blogBase[listJsonName][postNum]["ogImage"]=self.blogBase["ogImage"]
+
+        thisTime=datetime.datetime.fromtimestamp(self.blogBase[listJsonName][postNum]["createdAt"])
+        thisTime=thisTime.astimezone(self.TZ)
+        thisYear=thisTime.year
+        self.blogBase[listJsonName][postNum]["createdDate"]=thisTime.strftime("%Y-%m-%d")
+        self.blogBase[listJsonName][postNum]["dateLabelColor"]=self.blogBase["yearColorList"][int(thisYear)%len(self.blogBase["yearColorList"])]
+
+        mdFileName=re.sub(r'[<>:/\\|?*\"]|[\0-\31]', '-', issue.title)
+        f = open(self.backup_dir+mdFileName+".md", 'w', encoding='UTF-8')
+        
+        if issue.body==None:
+            f.write('')
+        else:
+            f.write(issue.body)
+        f.close()
+        return listJsonName
 
     def runAll(self):
         print("====== start create static html ======")

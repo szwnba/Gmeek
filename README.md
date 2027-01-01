@@ -1,3 +1,16 @@
+# Gmeek（szwnba 自用版）
+
+> 本仓库从 [Meekdai/Gmeek](https://github.com/Meekdai/Gmeek) **v2.25** 复制而来（MIT License，保留原作者版权），作为独立仓库自行维护，**不再同步上游**。
+> 被 [szwnba/affweb](https://github.com/szwnba/affweb) 的 GitHub Actions 在构建时 clone 使用。
+>
+> **相对上游的改动**（原先是 affweb 工作流里的字符串猴子补丁，现已直接并入源码）：
+> 1. `markdown2html`：GitHub Markdown API 返回 403/429 限流时退避重试 5 次。
+> 2. `addOnePostJson`：没有标签的 issue 也作为文章发布，归入默认标签「随笔」。
+>
+> 改动后请保持与 affweb 工作流的 clone 方式一致（当前跟踪 `main` 分支）。
+
+---
+
 **简体中文** | **[English](README-en.md)** | **[Русский](README-ru.md)**
 # Gmeek
 
