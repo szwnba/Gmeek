@@ -7,9 +7,13 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="{{ blogBase['postUrl'] }}">
 <meta property="og:image" content="{{ blogBase['ogImage'] }}">
+{% if blogBase['datePublished'] %}
+<meta property="article:published_time" content="{{ blogBase['datePublished'] }}">
+<meta property="article:modified_time" content="{{ blogBase['datePublished'] }}">
+{% endif %}
 <title>{{ blogBase['postTitle'] }}</title>
 {% if blogBase['highlight']==1 %}<link href="//unpkg.com/@wooorm/starry-night@2.1.1/style/both.css" rel="stylesheet" />{% endif %}
-{{ blogBase['head'] }}
+{% if blogBase['jsonLd'] %}<script type="application/ld+json">{{ blogBase['jsonLd'] }}</script>{% endif %}
 {% endblock %}
 
 {% block style %}
@@ -22,6 +26,15 @@
 #cmButton{height:48px;margin-top:48px;}
 #comments{margin-top:64px;}
 .g-emoji{font-size:24px;}
+.postMeta{font-size:14px;color:var(--color-fg-muted,var(--color-fg-muted,#656d76));margin-bottom:8px;}
+.postMeta a{color:inherit;}
+.postMeta a:hover{color:var(--color-accent-fg,var(--color-accent-fg,#0969da));}
+.relatedPosts{margin-top:16px;}
+.relatedTitle{font-size:18px;font-weight:600;margin:0 0 8px;padding:0;border:0;}
+.relatedPosts ul{list-style:none;padding:0;margin:0;}
+.relatedPosts li{padding:6px 0;border-bottom:1px solid var(--color-border-muted,var(--color-border-muted,#d0d7de));}
+.relatedPosts li:last-child{border-bottom:0;}
+.relatedDate{color:var(--color-fg-muted,var(--color-fg-muted,#656d76));font-size:12px;margin-left:6px;white-space:nowrap;}
 @media (max-width: 600px) {
     body {padding: 8px;}
     .postTitle{font-size:24px;}
@@ -68,8 +81,25 @@
 {% endblock %}
 
 {% block content %}
+{% if blogBase['isSinglePage']==0 %}
+<nav class="postMeta" aria-label="breadcrumb">
+    <a href="{{ blogBase['homeUrl'] }}/">{{ i18n['home'] }}</a>
+    {%- for l in blogBase['postLabels'] %} › <a href="{{ blogBase['homeUrl'] }}/{{ l['url'] }}" rel="tag">{{ l['label'] }}</a>{% endfor %}
+    {%- if blogBase['createdDate'] %} · <time datetime="{{ blogBase['createdDate'] }}">{{ blogBase['createdDate'] }}</time>{% endif %}
+</nav>
+{% endif %}
 <div class="markdown-body" id="postBody">{{ blogBase['postBody'] }}</div>
 <div style="font-size:small;margin-top:8px;float:right;">{{ blogBase['bottomText'] }}</div>
+{% if blogBase['relatedPosts'] %}
+<nav class="relatedPosts" aria-label="{{ i18n['related'] }}">
+    <h2 class="relatedTitle">{{ i18n['related'] }}</h2>
+    <ul>
+    {%- for p in blogBase['relatedPosts'] %}
+        <li><a href="{{ blogBase['homeUrl'] }}/{{ p['postUrl'] }}">{{ p['postTitle'] }}</a><span class="relatedDate">{{ p['createdDate'] }}</span></li>
+    {%- endfor %}
+    </ul>
+</nav>
+{% endif %}
 {% if blogBase['needComment']==1 %}
 <button class="btn btn-block" type="button" onclick="openComments()" id="cmButton">{{ i18n['comments'] }}</button>
 <div class="comments" id="comments"></div>

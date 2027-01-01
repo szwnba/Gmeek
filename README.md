@@ -6,6 +6,14 @@
 > **相对上游的改动**（原先是 affweb 工作流里的字符串猴子补丁，现已直接并入源码）：
 > 1. `markdown2html`：GitHub Markdown API 返回 403/429 限流时退避重试 5 次。
 > 2. `addOnePostJson`：没有标签的 issue 也作为文章发布，归入默认标签「随笔」。
+> 3. **SEO 加固**（2027-01）：
+>    - 每次构建生成 `docs/sitemap.xml` 和 `docs/robots.txt`（`createSitemap`）。
+>    - 每个标签生成静态聚合页 `docs/tag/<拼音>.html`（`createLabelPages`，模板 `label.html`），搜索页 `tag.html` 顶部也输出静态标签链接。
+>    - 全站 `<link rel="canonical">`、RSS 发现链接；分页第 N 页有独立 title / og:url；文章页有发布日期、面包屑、相关文章、JSON-LD（BlogPosting + BreadcrumbList）。
+>    - 摘要智能提取（`makeDescription`）：跳过套话/转载声明/标题行，跨段累加到 60~155 字；多篇相同时自动跳过首段重提（`dedupeDescriptions`）。
+>    - 文章正文里 `alt=""` 的图片自动填文章标题；`og:image` 默认取正文第一张图。
+>    - `{{ blogBase['head'] }}` 移到 `base.html`，config.json 的 `head` 对所有页面生效（放 Google 站点验证、统计代码）。
+>    - `static/` 目录放自托管资源（`primer.css`），affweb 的 config.json 用 `"primerCSS":"<link href=\"/primer.css\" rel=\"stylesheet\" />"` 引用。
 >
 > 改动后请保持与 affweb 工作流的 clone 方式一致（当前跟踪 `main` 分支）。
 

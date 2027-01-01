@@ -16,9 +16,24 @@ from jinja2 import Environment, FileSystemLoader
 from transliterate import translit
 from collections import OrderedDict
 ######################################################################################
-i18n={"Search":"Search","switchTheme":"switch theme","home":"home","comments":"comments","run":"run ","days":" day(s)","Previous":"Previous","Next":"Next"}
-i18nCN={"Search":"搜索","switchTheme":"切换主题","home":"首页","comments":"评论","run":"网站运行 ","days":" 天","Previous":"上一页","Next":"下一页"}
-i18nRU={"Search":"Поиск","switchTheme": "Сменить тему","home":"Главная","comments":"Комментарии ","run":" работает ","days":" дней","Previous":"Предыдущая","Next":"Следующая"}
+i18n={"Search":"Search","switchTheme":"switch theme","home":"home","comments":"comments","run":"run ","days":" day(s)","Previous":"Previous","Next":"Next","Page":"Page {}","related":"Related posts","tags":"Tags","posts":"{} posts"}
+i18nCN={"Search":"搜索","switchTheme":"切换主题","home":"首页","comments":"评论","run":"网站运行 ","days":" 天","Previous":"上一页","Next":"下一页","Page":"第 {} 页","related":"相关文章","tags":"标签","posts":"{} 篇文章"}
+i18nRU={"Search":"Поиск","switchTheme": "Сменить тему","home":"Главная","comments":"Комментарии ","run":" работает ","days":" дней","Previous":"Предыдущая","Next":"Следующая","Page":"Стр. {}","related":"Похожие записи","tags":"Теги","posts":"{} записей"}
+# affweb: 摘要提取时跳过的套话（自我介绍 / 求关注 / 转载声明 / 平台引流）
+BOILERPLATE_RE=re.compile(
+    r"^(大家好|各位|朋友们|点击上方|点击标题|点击蓝字|点击关注|点个?关注|加关注|记得|点点|星标|关注我|点赞|在看|转发|免责声明|版权声明|声明|来源[:：]|作者[:：]|原文|出处|转载|本文转|参考|Reference|注[:：]|备注|前言|引子)"
+    r"|不迷路|不恰饭|无广告|求个|感谢阅读|如有侵权|请联系.*删除|版权归|转载请注明|未经允许|禁止转载|后台回复|回复关键词|领取|福利|加微信|扫码|二维码"
+    r"|(B站|哔哩哔哩|小红书|抖音|知乎|微博|视频号|小黄鱼|闲鱼|公众号)[、，,/\s]*(B站|哔哩哔哩|小红书|抖音|知乎|微博|视频号|小黄鱼|闲鱼|公众号).{0,12}(同名|搜索|关注)"
+    r"|(同名|搜索|关注).{0,8}(B站|哔哩哔哩|小红书|抖音|知乎|微博|视频号|小黄鱼|闲鱼)"
+    r"|(点赞|在看|转发|收藏|关注)[、和与及 ]*(点赞|在看|转发|收藏|关注)"
+)
+HEADING_RE=re.compile(r"^(#{1,6}\s|[一二三四五六七八九十百\d]+[、.．：:]|第[一二三四五六七八九十\d]+[章节部分])")
+GREETING_RE=re.compile(r"^(哈喽|哈罗|你好|嗨|早上好|下午好|晚上好|大家好|朋友们|各位朋友|Hi|Hello)[，,！!。\s]*(我是|我是|朋友们|各位|大家好|)[\w\s]{0,10}[。！!，,]?$")
+# 句子级引流话术（出现在段落末尾的"关注公众号送资料"之类）
+PROMO_RE=re.compile(r"关注公众号|公众号.{0,8}(回复|领取|送你|福利)|回复关键词|后台回复|免费领取|扫码|加微信|点个?赞|点在看|求个|转发给|点赞收藏")
+URL_RE=re.compile(r"https?://\S+")
+# 句中的"来源｜xxx""作者：xxx"署名
+SOURCE_RE=re.compile(r"(来源|作者|封面来源|题图)[｜|：:]")
 IconBase={
     "post":"M0 3.75C0 2.784.784 2 1.75 2h12.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 14H1.75A1.75 1.75 0 0 1 0 12.25Zm1.75-.25a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25ZM3.5 6.25a.75.75 0 0 1 .75-.75h7a.75.75 0 0 1 0 1.5h-7a.75.75 0 0 1-.75-.75Zm.75 2.25h4a.75.75 0 0 1 0 1.5h-4a.75.75 0 0 1 0-1.5Z",
     "link":"m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z",
@@ -55,6 +70,7 @@ class GMEEK():
             self.labelColorDict[label.name]='#'+label.color
         print(self.labelColorDict)
         self.defaultConfig()
+        self.issueBody={}
         
     def cleanFile(self):
         workspace_path = os.environ.get('GITHUB_WORKSPACE')
@@ -143,6 +159,193 @@ class GMEEK():
         except requests.RequestException as e:
             raise Exception("markdown2html error: {}".format(e))
 
+    # ---------- affweb SEO helpers ----------
+    def siteUrl(self,path="/"):
+        """相对路径 -> 正式网址；首页统一为带斜杠的 https://host/"""
+        home=self.blogBase["homeUrl"].rstrip("/")
+        if path in ("","/"):
+            return home+"/"
+        return home+"/"+path.lstrip("/")
+
+    def labelSlug(self,label):
+        fileName=Pinyin().get_pinyin(label)
+        return re.sub(r'[<>:/\\|?*\"]|[\0-\31]', '-', fileName)
+
+    def isoTime(self,ts):
+        return datetime.datetime.fromtimestamp(ts,self.TZ).isoformat()
+
+    def jsonLdScript(self,data):
+        """结构化数据放进 <script> 前转义 </ 防止提前闭合标签"""
+        return json.dumps(data,ensure_ascii=False,separators=(",",":")).replace("</","<\\/")
+
+    def makeDescription(self,body,title,skipFirst=False):
+        """从正文提取摘要：去 markdown，按段落跳过套话/标题行，取第一段实质内容，按句累加到 60~155 字"""
+        if not body:
+            return ''
+        text=re.sub(r"```.*?```",' ',body,flags=re.S)
+        text=re.sub(r"~~~.*?~~~",' ',text,flags=re.S)
+        text=re.sub(r"!\[[^\]]*\]\([^)]*\)",' ',text)
+        text=re.sub(r"\[([^\]]*)\]\([^)]*\)",r"\1",text)
+        text=re.sub(r"<[^>]+>",' ',text)
+        candidates=[]
+        for p in re.split(r"\n\s*\n",text):
+            p=p.strip()
+            if not p:
+                continue
+            # 纯列表的段落按行拆开，避免把"第一点 第二点"拼成一句
+            lines=re.split(r"\n+",p)
+            if sum(1 for l in lines if re.match(r"\s*([-*+]|\d+\.)\s",l))>=2:
+                chunks=lines
+            else:
+                chunks=[p]
+            for c in chunks:
+                s=re.sub(r"^\s*(#{1,6}|>|[-*+]|\d+\.)\s*",'',c.strip())
+                s=re.sub(r"[*_`]+",'',s)
+                s=re.sub(r"[-=]{3,}",' ',s)
+                s=re.sub(r"\s+",' ',s).strip()
+                if len(s)<6 or s==title.strip():
+                    continue
+                if len(URL_RE.sub("",s).strip())<6:
+                    continue
+                if HEADING_RE.match(s) and len(s)<30:
+                    continue
+                if BOILERPLATE_RE.search(s):
+                    continue
+                candidates.append(s)
+        if skipFirst and candidates:
+            candidates=candidates[1:]
+        if not candidates:
+            return ''
+        # 按句累加：开头段落太短时继续取下一段，直到 60 字，最多 155 字；"哈喽，我是 xx"这类问候句跳过
+        out=''
+        stop=False
+        for ci,cand in enumerate(candidates):
+            if ci==0 and GREETING_RE.match(cand):
+                continue
+            # 半角 ! ? 只有后面跟空白或行尾才算句末，避免把网址里的 ? 切断
+            sents=[s.strip() for s in re.split(r"(?<=[。！？])|(?<=[!?])(?=\s|$)",cand) if s.strip()]
+            if ci==0 and len(sents)>1 and len(sents[0])<=20 and GREETING_RE.match(sents[0]):
+                sents=sents[1:]
+            for sent in sents:
+                if (PROMO_RE.search(sent) or SOURCE_RE.search(sent)) and len(URL_RE.sub("",sent).strip())<40:
+                    continue
+                if out and (len(out)>=60 or len(out)+len(sent)>155):
+                    stop=True
+                    break
+                out+=sent
+            if stop or len(out)>=60:
+                break
+        # 结尾粘连的网址去掉
+        if len(URL_RE.sub("",out).strip())>=30:
+            out=URL_RE.sub("",out).strip()
+        out=out.replace("\"","'").strip()
+        if len(out)>155:
+            out=out[:154].rstrip()+"…"
+        return out
+
+    def dedupeDescriptions(self,postNums):
+        """多篇文章摘要完全相同（转载同一作者时常以同一段自我介绍开头）时，跳过首段重新提取"""
+        counts={}
+        for post in self.blogBase["postListJson"].values():
+            d=post.get("description","")
+            counts[d]=counts.get(d,0)+1
+        for num in postNums:
+            post=self.blogBase["postListJson"].get(num)
+            if not post:
+                continue
+            desc=post.get("description","")
+            if desc and counts.get(desc,0)>=3:
+                new=self.makeDescription(self.issueBody.get(int(num[1:]),''),post.get("postTitle",""),skipFirst=True)
+                if new:
+                    print("dedupe description for %s" % num)
+                    post["description"]=new
+
+    def relatedPosts(self,post,limit=6):
+        """同标签重叠最多、最新的几篇文章"""
+        labels=set(post.get("labels",[]))
+        scored=[]
+        for other in self.blogBase["postListJson"].values():
+            if other.get("postUrl")==post.get("postUrl"):
+                continue
+            score=len(labels & set(other.get("labels",[])))
+            if score>0:
+                scored.append((score,other.get("createdAt",0),other.get("postTitle",""),other.get("postUrl",""),other.get("createdDate","")))
+        scored.sort(reverse=True)
+        return [{"postTitle":t,"postUrl":u,"createdDate":d} for _,_,t,u,d in scored[:limit]]
+
+    def buildLabelIndex(self):
+        """标签 -> 文章列表 / 静态页地址，供列表页、搜索页、文章页链接使用"""
+        byLabel={}
+        for num,post in self.blogBase["postListJson"].items():
+            for label in post.get("labels",[]):
+                byLabel.setdefault(label,{})[num]=post
+        self.blogBase["labelSlugMap"]={label:"tag/"+self.labelSlug(label)+".html" for label in self.labelColorDict}
+        self.labelPosts=byLabel
+        self.blogBase["labelPages"]=[{"label":l,"url":self.blogBase["labelSlugMap"].get(l,"tag/"+self.labelSlug(l)+".html"),"count":len(p)} for l,p in sorted(byLabel.items(),key=lambda x:(-len(x[1]),x[0]))]
+
+    def listIcons(self):
+        """列表页页头需要的全部图标（含单页、外链、RSS），标签页与首页共用"""
+        keys=list(OrderedDict.fromkeys(['sun', 'moon','sync', 'search', 'rss', 'upload', 'post'] + self.blogBase["singlePage"]))
+        return {**dict(zip(keys, map(IconBase.get, keys))),**self.blogBase["iconList"]}
+
+    def createLabelPages(self):
+        """每个标签一个静态聚合页 docs/tag/<拼音>.html，让搜索引擎能顺着链接抓到全站文章"""
+        tagDir=self.root_dir+"tag/"
+        if os.path.exists(tagDir):
+            shutil.rmtree(tagDir)
+        os.mkdir(tagDir)
+        tagIcon=self.listIcons()
+        for item in self.blogBase.get("labelPages",[]):
+            label=item["label"]
+            posts=dict(sorted(self.labelPosts[label].items(),key=lambda x:x[1].get("createdAt",0),reverse=True))
+            slug=self.labelSlug(label)
+            pageBase=self.blogBase.copy()
+            pageBase["labelName"]=label
+            pageBase["labelColor"]=self.labelColorDict.get(label,"#5319e7")
+            pageBase["labelCount"]=len(posts)
+            pageBase["canonicalUrl"]=self.siteUrl("tag/"+urllib.parse.quote(slug)+".html")
+            if self.blogBase["i18n"]=="CN":
+                pageBase["labelDesc"]="标签「%s」下的 %d 篇文章 - %s" % (label,len(posts),self.blogBase["title"])
+            else:
+                pageBase["labelDesc"]="Posts tagged %s (%d) - %s" % (label,len(posts),self.blogBase["title"])
+            pageBase["jsonLd"]=self.jsonLdScript([
+                {"@context":"https://schema.org","@type":"CollectionPage","name":label,"description":pageBase["labelDesc"],"url":pageBase["canonicalUrl"],"inLanguage":"zh-CN","isPartOf":{"@type":"Blog","@id":self.siteUrl(),"name":self.blogBase["title"]}},
+                {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+                    {"@type":"ListItem","position":1,"name":self.i18n["home"],"item":self.siteUrl()},
+                    {"@type":"ListItem","position":2,"name":self.i18n["tags"],"item":self.siteUrl("tag.html")},
+                    {"@type":"ListItem","position":3,"name":label,"item":pageBase["canonicalUrl"]}]}
+            ])
+            self.renderHtml('label.html',pageBase,posts,self.root_dir+"tag/"+slug+".html",tagIcon)
+            print("create tag/"+slug+".html ("+str(len(posts))+" posts)")
+
+    def createSitemap(self):
+        """sitemap.xml + robots.txt"""
+        home=self.blogBase["homeUrl"].rstrip("/")
+        postList=dict(sorted(self.blogBase["postListJson"].items(),key=lambda x:x[1].get("createdAt",0),reverse=True))
+        latest=max([p.get("createdDate","") for p in postList.values()]+["1970-01-01"])
+        urls=[(self.siteUrl(),latest)]
+        pageNum=max(1,-(-len(postList)//self.blogBase["onePageListNum"]))
+        urls+=[(home+"/page%d.html" % i,latest) for i in range(2,pageNum+1)]
+        urls.append((self.siteUrl("tag.html"),latest))
+        urls+=[(self.siteUrl(p["url"]),latest) for p in self.blogBase.get("labelPages",[])]
+        urls+=[(self.siteUrl(p["postUrl"]),p.get("createdDate",latest)) for p in self.blogBase["singeListJson"].values()]
+        urls+=[(self.siteUrl(p["postUrl"]),p.get("createdDate",latest)) for p in postList.values()]
+        # 同标题的文章会生成同一个文件地址，去重并保留最新日期
+        merged=OrderedDict()
+        for url,lastmod in urls:
+            merged[url]=max(merged.get(url,""),lastmod)
+        body=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        for url,lastmod in merged.items():
+            body.append("<url><loc>%s</loc><lastmod>%s</lastmod></url>" % (html.escape(url,quote=False),lastmod))
+        body.append("</urlset>")
+        f=open(self.root_dir+"sitemap.xml","w",encoding="UTF-8")
+        f.write("\n".join(body))
+        f.close()
+        f=open(self.root_dir+"robots.txt","w",encoding="UTF-8")
+        f.write("User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % home)
+        f.close()
+        print("create sitemap.xml (%d urls) and robots.txt" % len(merged))
+
     def renderHtml(self,template,blogBase,postListJson,htmlDir,icon):
         file_loader = FileSystemLoader('templates')
         env = Environment(loader=file_loader)
@@ -200,9 +403,42 @@ class GMEEK():
         postBase["top"]=issue["top"]
         postBase["postSourceUrl"]=issue["postSourceUrl"]
         postBase["repoName"]=options.repo_name
-        
+
         if issue["labels"][0] in self.blogBase["singlePage"]:
             postBase["bottomText"]=''
+            postBase["isSinglePage"]=1
+        else:
+            postBase["isSinglePage"]=0
+
+        # affweb SEO: canonical / 日期 / 结构化数据 / 标签页链接 / 相关文章 / 图片 alt
+        postBase["canonicalUrl"]=self.siteUrl(issue["postUrl"])
+        postBase["datePublished"]=self.isoTime(issue["createdAt"])
+        postBase["createdDate"]=issue["createdDate"]
+        postBase["postLabels"]=[{"label":l,"url":"tag/"+self.labelSlug(l)+".html"} for l in issue["labels"]]
+        postBase["relatedPosts"]=self.relatedPosts(issue)
+        if postBase["ogImage"]==self.blogBase["ogImage"]:
+            firstImg=re.search(r'<img[^>]+src="(https?://[^"]+)"',post_body)
+            if firstImg:
+                postBase["ogImage"]=firstImg.group(1)
+        post_body=re.sub(r'(<img\b[^>]*?)\salt=""',lambda m:m.group(1)+' alt="'+html.escape(issue["postTitle"],quote=True)+'"',post_body)
+        postBase["postBody"]=post_body
+        if postBase["isSinglePage"]==0:
+            breadcrumb=[{"@type":"ListItem","position":1,"name":self.i18n["home"],"item":self.siteUrl()}]
+            pos=2
+            for l in postBase["postLabels"]:
+                breadcrumb.append({"@type":"ListItem","position":pos,"name":l["label"],"item":self.siteUrl(l["url"])})
+                pos+=1
+            breadcrumb.append({"@type":"ListItem","position":pos,"name":issue["postTitle"],"item":postBase["canonicalUrl"]})
+            postBase["jsonLd"]=self.jsonLdScript([
+                {"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":postBase["canonicalUrl"]},
+                 "headline":issue["postTitle"],"description":issue["description"],"image":[postBase["ogImage"]],
+                 "datePublished":postBase["datePublished"],"dateModified":postBase["datePublished"],
+                 "keywords":",".join(issue["labels"]),"inLanguage":"zh-CN",
+                 "author":{"@type":"Person","name":self.blogBase["displayTitle"]},
+                 "publisher":{"@type":"Organization","name":self.blogBase["displayTitle"]},
+                 "isPartOf":{"@type":"Blog","@id":self.siteUrl(),"name":self.blogBase["title"]}},
+                {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":breadcrumb}
+            ])
 
         if '<pre class="notranslate">' in post_body:
             keys=['sun','moon','sync','home','github','copy','check']
@@ -220,8 +456,8 @@ class GMEEK():
 
     def createPlistHtml(self):
         self.blogBase["postListJson"]=dict(sorted(self.blogBase["postListJson"].items(),key=lambda x:(x[1]["top"],x[1]["createdAt"]),reverse=True))#使列表由时间排序
-        keys=list(OrderedDict.fromkeys(['sun', 'moon','sync', 'search', 'rss', 'upload', 'post'] + self.blogBase["singlePage"]))
-        plistIcon={**dict(zip(keys, map(IconBase.get, keys))),**self.blogBase["iconList"]}
+        self.buildLabelIndex()
+        plistIcon=self.listIcons()
         keys=['sun','moon','sync','home','search','post']
         tagIcon=dict(zip(keys, map(IconBase.get, keys)))
 
@@ -230,6 +466,9 @@ class GMEEK():
         while True:
             topNum=pageFlag*self.blogBase["onePageListNum"]
             print("topNum=%d postNum=%d"%(topNum,postNum))
+            # affweb SEO: 每一页都有自己的页码和 canonical，分页不再互相重复
+            self.blogBase["pageNum"]=pageFlag+1
+            self.blogBase["canonicalUrl"]=self.siteUrl("/" if pageFlag==0 else "page%d.html" % (pageFlag+1))
             if postNum<=self.blogBase["onePageListNum"]:
                 if pageFlag==0:
                     onePageList=dict(list(self.blogBase["postListJson"].items())[:postNum])
@@ -268,8 +507,10 @@ class GMEEK():
 
             pageFlag=pageFlag+1
 
+        self.blogBase["canonicalUrl"]=self.siteUrl("tag.html")
         self.renderHtml('tag.html',self.blogBase,onePageList,self.root_dir+"tag.html",tagIcon)
         print("create tag.html")
+        self.createLabelPages()
 
     def createFeedXml(self):
         self.blogBase["postListJson"]=dict(sorted(self.blogBase["postListJson"].items(),key=lambda x:x[1]["createdAt"],reverse=False))#使列表由时间排序
@@ -341,19 +582,27 @@ class GMEEK():
         self.blogBase[listJsonName][postNum]["postSourceUrl"]="https://github.com/"+options.repo_name+"/issues/"+str(issue.number)
         self.blogBase[listJsonName][postNum]["commentNum"]=issue.get_comments().totalCount
 
+        self.issueBody[issue.number]=issue.body
         if issue.body==None:
             self.blogBase[listJsonName][postNum]["description"]=''
             self.blogBase[listJsonName][postNum]["wordCount"]=0
         else:
             self.blogBase[listJsonName][postNum]["wordCount"]=len(issue.body)
-            if self.blogBase["rssSplit"]=="sentence":
-                if self.blogBase["i18n"]=="CN":
-                    period="。"
+            # affweb: 智能提取摘要；提取不到时回退到原来的"正文第一句"（同样限长），正文只有图片时用标题
+            desc=self.makeDescription(issue.body,issue.title)
+            if not desc:
+                if self.blogBase["rssSplit"]=="sentence":
+                    if self.blogBase["i18n"]=="CN":
+                        period="。"
+                    else:
+                        period="."
                 else:
-                    period="."
-            else:
-                period=self.blogBase["rssSplit"]
-            self.blogBase[listJsonName][postNum]["description"]=issue.body.split(period)[0].replace("\"", "\'")+period
+                    period=self.blogBase["rssSplit"]
+                desc=issue.body.strip().split(period)[0].replace("\"", "\'")
+                if desc.lstrip().startswith("![") or len(desc.strip())<6:
+                    desc=issue.title
+            desc=desc.strip()[:155]
+            self.blogBase[listJsonName][postNum]["description"]=desc
             
         self.blogBase[listJsonName][postNum]["top"]=0
         for event in issue.get_events():
@@ -418,6 +667,8 @@ class GMEEK():
         for issue in issues:
             self.addOnePostJson(issue)
 
+        self.dedupeDescriptions(list(self.blogBase["postListJson"].keys()))
+
         for issue in self.blogBase["postListJson"].values():
             self.createPostHtml(issue)
 
@@ -426,6 +677,7 @@ class GMEEK():
 
         self.createPlistHtml()
         self.createFeedXml()
+        self.createSitemap()
         print("====== create static html end ======")
 
     def runOne(self,number_str):
@@ -433,9 +685,11 @@ class GMEEK():
         issue=self.repo.get_issue(int(number_str))
         if issue.state == "open":
             listJsonName=self.addOnePostJson(issue)
+            self.dedupeDescriptions(["P"+number_str])
             self.createPostHtml(self.blogBase[listJsonName]["P"+number_str])
             self.createPlistHtml()
             self.createFeedXml()
+            self.createSitemap()
             print("====== create static html end ======")
         else:
             print("====== issue is closed ======")

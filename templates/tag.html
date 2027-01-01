@@ -1,7 +1,12 @@
 {% extends 'base.html' %}
 {% block head %}
-<meta name="description" content="{{ blogBase['title'] }} search page">
-<title>{{ blogBase['title'] }} - Tag</title>
+<meta name="description" content="{{ blogBase['title'] }} - {{ i18n['tags'] }}">
+<meta property="og:title" content="{{ blogBase['title'] }} - {{ i18n['tags'] }}">
+<meta property="og:description" content="{{ blogBase['title'] }} - {{ i18n['tags'] }}">
+<meta property="og:type" content="blog">
+<meta property="og:url" content="{{ blogBase['canonicalUrl'] }}">
+<meta property="og:image" content="{{ blogBase['ogImage'] }}">
+<title>{{ blogBase['title'] }} - {{ i18n['tags'] }}</title>
 {% endblock %}
 
 {% block style %}
@@ -56,6 +61,11 @@
 {% endblock %}
 
 {% block content %}
+<div id="staticTags" style="margin-bottom:8px;font-size:13px;color:var(--color-fg-muted,var(--color-fg-muted,#656d76));line-height:1.8;">{{ i18n['tags'] }}：
+{%- for l in blogBase.get('labelPages',[]) %}
+<a style="color:inherit;" href="{{ blogBase['homeUrl'] }}/{{ l['url'] }}">{{ l['label'] }}</a>{% if not loop.last %} · {% endif %}
+{%- endfor %}
+</div>
 <div id="taglabel" style="margin-bottom:8px;"></div>
 <nav class="SideNav"></nav>
 <div class="notFind" style="display:none;font-size:24px;margin:8px;">Not Find</div>
