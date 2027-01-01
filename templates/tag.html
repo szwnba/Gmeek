@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+
 {% block head %}
 <meta name="description" content="{{ blogBase['title'] }} - {{ i18n['tags'] }}">
 <meta property="og:title" content="{{ blogBase['title'] }} - {{ i18n['tags'] }}">
@@ -9,51 +10,20 @@
 <title>{{ blogBase['title'] }} - {{ i18n['tags'] }}</title>
 {% endblock %}
 
-{% block style %}
-<style>
-.tagTitle{margin:auto 0;font-size:40px;font-weight:bold;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-.title-right{display:flex;margin:auto 0 0 auto;}
-.title-right .circle{padding: 14px 16px;margin-right:8px;}
-
-.subnav-search{width:222px;margin-top:8px;margin-right:8px;}
-.subnav-search-input{width:160px;border-top-right-radius:0px;border-bottom-right-radius:0px;}
-.subnav-search button{padding:5px 8px;border-top-left-radius:0px;border-bottom-left-radius:0px;}
-
-.SideNav-icon{margin-right:16px}
-.Label{color: #fff;margin-left:4px;}
-#taglabel .Label {margin-bottom:8px;}
-.Counter{color:#fff;background-color:rgba(234, 238, 242, 0.5)}
-
-.genTime{float: right;}
-.d-flex{min-width:0;}
-.listTitle{overflow:hidden;white-space:nowrap;text-overflow: ellipsis;max-width: 100%;}
-.listLabels{white-space:nowrap;}
-
-@media (max-width: 600px) {
-    body { padding: 8px;}
-    .tagTitle{display:none;}
-    .LabelTime{display:none;}
-}
-</style>
-{% endblock %}
+{% block style %}{% endblock %}
 
 {% block header %}
-<span class="tagTitle"><span>Loading</span><span class="AnimatedEllipsis"></span></span>
+<a class="brand-bar" href="{{ blogBase['homeUrl'] }}/">
+    <img src="{{ blogBase['avatarUrl'] }}" class="avatar-sm" id="avatarImg" alt="avatar">
+    <span class="brand-name">{{ blogBase['displayTitle'] }}</span>
+</a>
 <div class="title-right">
-    <div class="subnav-search">
-        <input type="search" class="form-control subnav-search-input float-left" aria-label="Search site" value="" style="height:32px;">
-        <button class="btn float-left" type="submit" onclick="javascript:searchShow()">{{ i18n['Search'] }}</button>
-        <svg class="subnav-search-icon octicon octicon-search" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path id="searchSVG" fill-rule="evenodd"></path>
-        </svg>
+    <div class="sitesearch">
+        <input type="search" class="sitesearch-input" aria-label="{{ i18n['Search'] }}" value="">
+        <button class="sitesearch-btn" type="submit" onclick="javascript:searchShow()">{{ i18n['Search'] }}</button>
     </div>
-    <a href="{{ blogBase['homeUrl'] }}" id="buttonHome" class="btn btn-invisible circle" title="{{ i18n['home'] }}">
+    <a class="iconbtn" onclick="modeSwitch()" title="{{ i18n['switchTheme'] }}" aria-label="{{ i18n['switchTheme'] }}" {%- if blogBase['themeMode']=='fix' -%}style="display:none;"{%- endif -%}>
         <svg class="octicon" width="16" height="16">
-            <path id="pathHome" fill-rule="evenodd"></path>
-        </svg>
-    </a>
-    <a class="btn btn-invisible circle" onclick="modeSwitch()" title="{{ i18n['switchTheme'] }}" {%- if blogBase['themeMode']=='fix' -%}style="display:none;"{%- endif -%}>
-        <svg class="octicon" width="16" height="16" >
             <path id="themeSwitch" fill-rule="evenodd"></path>
         </svg>
     </a>
@@ -61,21 +31,21 @@
 {% endblock %}
 
 {% block content %}
-<div id="staticTags" style="margin-bottom:8px;font-size:13px;color:var(--color-fg-muted,var(--color-fg-muted,#656d76));line-height:1.8;">{{ i18n['tags'] }}：
+<div class="index-head">
+    <span class="tagTitle"><span>Loading</span><span class="AnimatedEllipsis"></span></span>
+</div>
+<div id="staticTags">{{ i18n['tags'] }}：
 {%- for l in blogBase.get('labelPages',[]) %}
-<a style="color:inherit;" href="{{ blogBase['homeUrl'] }}/{{ l['url'] }}">{{ l['label'] }}</a>{% if not loop.last %} · {% endif %}
+<a href="{{ blogBase['homeUrl'] }}/{{ l['url'] }}">{{ l['label'] }}</a>{% if not loop.last %} · {% endif %}
 {%- endfor %}
 </div>
-<div id="taglabel" style="margin-bottom:8px;"></div>
+<div id="taglabel"></div>
 <nav class="SideNav"></nav>
-<div class="notFind" style="display:none;font-size:24px;margin:8px;">Not Find</div>
+<div class="notFind" style="display:none;">Not Find</div>
 {% endblock %}
 
 {% block script %}
 <script>
-document.getElementById("pathHome").setAttribute("d",IconList["home"]);
-document.getElementById("searchSVG").setAttribute("d",IconList["search"]);
-
 tagList=[];
 labelsCount={};
 jsonData='';
@@ -93,10 +63,8 @@ request.onload=function(){
 
 function showList(labelsCount){
     let SideNav=document.getElementsByClassName("SideNav")[0];
-    SideNav.classList.add("border");
     let taglabel=document.getElementById("taglabel");
 
-    jsonData['labelColorDict']["All"]="#000";
     labelsCount["All"]=0;
     for (let key in jsonData) {
         if (key !== 'labelColorDict' && Array.isArray(jsonData[key]['labels'])) {
@@ -111,13 +79,13 @@ function showList(labelsCount){
     for (let label of sortedLabelsList) {
         tagList.push(label);
         let showLabels = document.createElement("button");
-        showLabels.setAttribute("class", "Label");
-        showLabels.setAttribute("style", "background-color:" + jsonData['labelColorDict'][label]+";padding:4px;");
+        showLabels.setAttribute("class", "chipbtn");
+        showLabels.setAttribute("type", "button");
         showLabels.innerHTML="&nbsp;&nbsp;"+label+" ";
         showLabels.setAttribute("onclick", "javascript:updateShowTag('" + label + "');");
 
         let LabelNum=document.createElement("span");
-        LabelNum.setAttribute("class","Counter");
+        LabelNum.setAttribute("class","chipnum");
         LabelNum.innerHTML=labelsCount[label];
         showLabels.appendChild(LabelNum);
         taglabel.appendChild(showLabels);
@@ -128,44 +96,33 @@ function showList(labelsCount){
             let div=document.createElement("div");
             div.setAttribute("class","lists "+jsonData[i]['labels'].join(" "));
             let item=document.createElement("a");
-            item.setAttribute("class","SideNav-item d-flex flex-items-center flex-justify-between");
+            item.setAttribute("class","entry");
             item.setAttribute("href",jsonData[i]['postUrl']);
 
-            let center=document.createElement("div");
-            center.setAttribute("class","d-flex flex-items-center");
+            let date=document.createElement("span");
+            date.setAttribute("class","date");
+            date.innerHTML=jsonData[i]['createdDate'];
 
-            svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-            path=document.createElementNS("http://www.w3.org/2000/svg","path"); 
-            span=document.createElement("span");
-            svg.setAttributeNS(null,"class","SideNav-icon octicon");
-            svg.setAttributeNS(null,"style","width:16px;height:16px");
-            path.setAttributeNS(null, "d", IconList["post"]);
-            svg.appendChild(path);
+            let body=document.createElement("div");
+            body.setAttribute("class","e-body");
 
-            let title=document.createElement("span");
-            title.setAttribute("class","listTitle");
+            let title=document.createElement("h2");
+            title.setAttribute("class","entry-title");
             title.innerHTML=jsonData[i]['postTitle'];
-            center.appendChild(svg);
-            center.appendChild(title);
+            body.appendChild(title);
 
-            let listLabels=document.createElement("div");
-            listLabels.setAttribute("class","listLabels");
-            
+            let meta=document.createElement("p");
+            meta.setAttribute("class","entry-meta");
             for(label of jsonData[i]['labels']){
-                let LabelName=document.createElement("span");
-                LabelName.setAttribute("class","Label LabelName");
-                LabelName.setAttribute("style","background-color:"+jsonData['labelColorDict'][label]);
-                LabelName.innerHTML=label;
-                listLabels.appendChild(LabelName);
+                let chip=document.createElement("span");
+                chip.setAttribute("class","chip");
+                chip.innerHTML=label;
+                meta.appendChild(chip);
             }
-            let LabelTime=document.createElement("span");
-            LabelTime.setAttribute("class","Label LabelTime");
-            LabelTime.setAttribute("style","background-color:"+jsonData[i]['dateLabelColor']);
-            LabelTime.innerHTML=jsonData[i]['createdDate'];
-            listLabels.appendChild(LabelTime);
+            body.appendChild(meta);
 
-            item.appendChild(center);
-            item.appendChild(listLabels);
+            item.appendChild(date);
+            item.appendChild(body);
             div.appendChild(item);
             SideNav.appendChild(div);
         }
@@ -184,7 +141,7 @@ function setClassDisplay(label){
     let tagTitle = document.getElementsByClassName("tagTitle")[0];
     tagTitle.innerHTML="Tag #"+label;
     document.title=label+" - {{ blogBase['title'] }}";
-    document.getElementsByClassName("subnav-search-input")[0].value='';
+    document.getElementsByClassName("sitesearch-input")[0].value='';
     if(label=="All"){
         for(let i = 0; i < lists.length; i++){lists[i].style.display='block';}
         document.getElementsByClassName("notFind")[0].style.display='none';
@@ -201,7 +158,7 @@ function setClassDisplay(label){
         document.getElementsByClassName("notFind")[0].style.display='none';
     }
     else{
-        document.getElementsByClassName("subnav-search-input")[0].value=label;
+        document.getElementsByClassName("sitesearch-input")[0].value=label;
         searchShow();
     }
 }
@@ -209,14 +166,14 @@ function setClassDisplay(label){
 function searchShow(){
     let lists = document.getElementsByClassName("lists");
     let tagTitle = document.getElementsByClassName("tagTitle")[0];
-    let searchInput = document.getElementsByClassName("subnav-search-input")[0].value;
+    let searchInput = document.getElementsByClassName("sitesearch-input")[0].value;
     tagTitle.innerHTML="Search #"+searchInput;
     if(searchInput==''){document.title="Search - {{ blogBase['title'] }}";}
     else{document.title=searchInput+" - {{ blogBase['title'] }}";}
     let a=0;
     window.location.hash="#"+(searchInput);
     for(let i = 0; i < lists.length; i++){
-        if(lists[i].childNodes[0].childNodes[0].childNodes[1].innerHTML.toUpperCase().indexOf(searchInput.toUpperCase())==-1){lists[i].style.display='none';}
+        if(lists[i].querySelector(".entry-title").innerHTML.toUpperCase().indexOf(searchInput.toUpperCase())==-1){lists[i].style.display='none';}
         else{lists[i].style.display='block';a=a+1;}
     }
     if(a==0){

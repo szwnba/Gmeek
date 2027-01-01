@@ -16,9 +16,9 @@ from jinja2 import Environment, FileSystemLoader
 from transliterate import translit
 from collections import OrderedDict
 ######################################################################################
-i18n={"Search":"Search","switchTheme":"switch theme","home":"home","comments":"comments","run":"run ","days":" day(s)","Previous":"Previous","Next":"Next","Page":"Page {}","related":"Related posts","tags":"Tags","posts":"{} posts"}
-i18nCN={"Search":"搜索","switchTheme":"切换主题","home":"首页","comments":"评论","run":"网站运行 ","days":" 天","Previous":"上一页","Next":"下一页","Page":"第 {} 页","related":"相关文章","tags":"标签","posts":"{} 篇文章"}
-i18nRU={"Search":"Поиск","switchTheme": "Сменить тему","home":"Главная","comments":"Комментарии ","run":" работает ","days":" дней","Previous":"Предыдущая","Next":"Следующая","Page":"Стр. {}","related":"Похожие записи","tags":"Теги","posts":"{} записей"}
+i18n={"Search":"Search","switchTheme":"switch theme","home":"home","comments":"comments","run":"run ","days":" day(s)","Previous":"Previous","Next":"Next","Page":"Page {}","related":"Related posts","tags":"Tags","posts":"{} posts","recent":"Recently updated","latest":"Latest","pinned":"Pinned","words":"words","readMin":"about {} min read"}
+i18nCN={"Search":"搜索","switchTheme":"切换主题","home":"首页","comments":"评论","run":"网站运行 ","days":" 天","Previous":"上一页","Next":"下一页","Page":"第 {} 页","related":"相关文章","tags":"标签","posts":"{} 篇文章","recent":"最近更新","latest":"最新","pinned":"置顶","words":"字","readMin":"约 {} 分钟"}
+i18nRU={"Search":"Поиск","switchTheme": "Сменить тему","home":"Главная","comments":"Комментарии ","run":" работает ","days":" дней","Previous":"Предыдущая","Next":"Следующая","Page":"Стр. {}","related":"Похожие записи","tags":"Теги","posts":"{} записей","recent":"Недавние записи","latest":"Новое","pinned":"Закреплено","words":"слов","readMin":"~{} мин чтения"}
 # affweb: 摘要提取时跳过的套话（自我介绍 / 求关注 / 转载声明 / 平台引流）
 BOILERPLATE_RE=re.compile(
     r"^(大家好|各位|朋友们|点击上方|点击标题|点击蓝字|点击关注|点个?关注|加关注|记得|点点|星标|关注我|点赞|在看|转发|免责声明|版权声明|声明|来源[:：]|作者[:：]|原文|出处|转载|本文转|参考|Reference|注[:：]|备注|前言|引子)"
@@ -402,6 +402,9 @@ class GMEEK():
         postBase["head"]=issue["head"]
         postBase["top"]=issue["top"]
         postBase["postSourceUrl"]=issue["postSourceUrl"]
+        # affweb UI: 面包屑里显示字数与预计阅读时长
+        postBase["wordCount"]=issue.get("wordCount",0)
+        postBase["readMin"]=-(-issue.get("wordCount",0)//500)
         postBase["repoName"]=options.repo_name
 
         if issue["labels"][0] in self.blogBase["singlePage"]:

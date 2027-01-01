@@ -1,0 +1,13 @@
+{% macro entry(post, blogBase, i18n, i, latest=False) -%}
+<div class="entry" style="--i:{{ i }}">
+    <span class="date">{% if post['top'] and post['top']!=0 %}<span class="badge">{{ i18n['pinned'] }}</span>{% elif latest %}<span class="badge">{{ i18n['latest'] }}</span>{% endif %}{{ post['createdDate'] }}</span>
+    <div class="e-body">
+        <h2 class="entry-title"><a class="entry-link" href="{{ blogBase['homeUrl'] }}/{{ post['postUrl']|e }}">{{ post['postTitle']|e }}</a></h2>
+        {%- if post.get('description') %}<p class="entry-desc">{{ post['description']|e }}</p>{% endif %}
+        <p class="entry-meta">
+            {%- for label in post['labels'] %}<a class="chip" href="{{ blogBase['homeUrl'] }}/{{ blogBase['labelSlugMap'][label] }}" rel="tag">{{ label|e }}</a>{% endfor -%}
+            {%- if post.get('wordCount') %}<span>{{ post['wordCount'] }} {{ i18n['words'] }}</span>{% endif -%}
+        </p>
+    </div>
+</div>
+{%- endmacro %}

@@ -18,35 +18,15 @@
 
 {% block style %}
 <style>
-.postTitle{margin: auto 0;font-size:40px;font-weight:bold;}
-.title-right{display:flex;margin:auto 0 0 auto;}
-.title-right .circle{padding: 14px 16px;margin-right:8px;}
-#postBody{border-bottom: 1px solid var(--color-border-default);padding-bottom:36px;}
-#postBody hr{height:2px;}
-#cmButton{height:48px;margin-top:48px;}
-#comments{margin-top:64px;}
-.g-emoji{font-size:24px;}
-.postMeta{font-size:14px;color:var(--color-fg-muted,var(--color-fg-muted,#656d76));margin-bottom:8px;}
-.postMeta a{color:inherit;}
-.postMeta a:hover{color:var(--color-accent-fg,var(--color-accent-fg,#0969da));}
-.relatedPosts{margin-top:16px;}
-.relatedTitle{font-size:18px;font-weight:600;margin:0 0 8px;padding:0;border:0;}
-.relatedPosts ul{list-style:none;padding:0;margin:0;}
-.relatedPosts li{padding:6px 0;border-bottom:1px solid var(--color-border-muted,var(--color-border-muted,#d0d7de));}
-.relatedPosts li:last-child{border-bottom:0;}
-.relatedDate{color:var(--color-fg-muted,var(--color-fg-muted,#656d76));font-size:12px;margin-left:6px;white-space:nowrap;}
-@media (max-width: 600px) {
-    body {padding: 8px;}
-    .postTitle{font-size:24px;}
-}
 {% if blogBase['highlight']!=0 -%}
 .copy-feedback {
     display: none;
     position: absolute;
     top: 10px;
     right: 50px;
-    color: var(--color-fg-on-emphasis);
-    background-color: var(--color-fg-muted);
+    color: var(--fg);
+    background-color: var(--wash);
+    border: 1px solid var(--border-strong);
     border-radius: 3px;
     padding: 5px 8px;
     font-size: 12px;
@@ -56,59 +36,58 @@
 
 {% endblock %}
 {% block header %}
-<h1 class="postTitle">{{ blogBase['postTitle'] }}</h1>
+<a class="brand-bar" href="{{ blogBase['homeUrl'] }}/">
+    <img src="{{ blogBase['avatarUrl'] }}" class="avatar-sm" id="avatarImg" alt="avatar">
+    <span class="brand-name">{{ blogBase['displayTitle'] }}</span>
+</a>
 <div class="title-right">
-    <a href="{{ blogBase['homeUrl'] }}" id="buttonHome" class="btn btn-invisible circle" title="{{ i18n['home'] }}">
-        <svg class="octicon" width="16" height="16">
-            <path id="pathHome" fill-rule="evenodd"></path>
-        </svg>
-    </a>
     {% if blogBase['showPostSource']==1 %}
-    <a href="{{ blogBase['postSourceUrl'] }}" target="_blank" class="btn btn-invisible circle" title="Issue">
+    <a href="{{ blogBase['postSourceUrl'] }}" target="_blank" rel="noopener noreferrer" class="iconbtn" title="Issue" aria-label="Issue">
         <svg class="octicon" width="16" height="16">
             <path id="pathIssue" fill-rule="evenodd"></path>
         </svg>
     </a>
     {% endif %}
-
-    <a class="btn btn-invisible circle" onclick="modeSwitch();" title="{{ i18n['switchTheme'] }}" {%- if blogBase['themeMode']=='fix' -%}style="display:none;"{%- endif -%}>
-        <svg class="octicon" width="16" height="16" >
+    <a class="iconbtn" onclick="modeSwitch();" title="{{ i18n['switchTheme'] }}" aria-label="{{ i18n['switchTheme'] }}" {%- if blogBase['themeMode']=='fix' -%}style="display:none;"{%- endif -%}>
+        <svg class="octicon" width="16" height="16">
             <path id="themeSwitch" fill-rule="evenodd"></path>
         </svg>
     </a>
-
 </div>
 {% endblock %}
 
 {% block content %}
 {% if blogBase['isSinglePage']==0 %}
-<nav class="postMeta" aria-label="breadcrumb">
+<nav class="crumb" aria-label="breadcrumb">
     <a href="{{ blogBase['homeUrl'] }}/">{{ i18n['home'] }}</a>
-    {%- for l in blogBase['postLabels'] %} › <a href="{{ blogBase['homeUrl'] }}/{{ l['url'] }}" rel="tag">{{ l['label'] }}</a>{% endfor %}
-    {%- if blogBase['createdDate'] %} · <time datetime="{{ blogBase['createdDate'] }}">{{ blogBase['createdDate'] }}</time>{% endif %}
+    {%- for l in blogBase['postLabels'] %}<span class="sep" aria-hidden="true">›</span><a href="{{ blogBase['homeUrl'] }}/{{ l['url'] }}" rel="tag">{{ l['label'] }}</a>{% endfor %}
+    {%- if blogBase['createdDate'] %}<span class="sep" aria-hidden="true">·</span><span><time datetime="{{ blogBase['createdDate'] }}">{{ blogBase['createdDate'] }}</time></span>{% endif %}
+    {%- if blogBase.get('readMin') %}<span class="sep" aria-hidden="true">·</span><span>{{ i18n['readMin'].format(blogBase['readMin']) }}</span>{% endif %}
+    {%- if blogBase.get('wordCount') %}<span class="sep" aria-hidden="true">·</span><span>{{ blogBase['wordCount'] }} {{ i18n['words'] }}</span>{% endif %}
 </nav>
 {% endif %}
+<h1 class="page-title">{{ blogBase['postTitle'] }}</h1>
+<div class="title-rule" aria-hidden="true"></div>
 <div class="markdown-body" id="postBody">{{ blogBase['postBody'] }}</div>
-<div style="font-size:small;margin-top:8px;float:right;">{{ blogBase['bottomText'] }}</div>
+<div class="bottomText">{{ blogBase['bottomText'] }}</div>
 {% if blogBase['relatedPosts'] %}
 <nav class="relatedPosts" aria-label="{{ i18n['related'] }}">
     <h2 class="relatedTitle">{{ i18n['related'] }}</h2>
     <ul>
     {%- for p in blogBase['relatedPosts'] %}
-        <li><a href="{{ blogBase['homeUrl'] }}/{{ p['postUrl'] }}">{{ p['postTitle'] }}</a><span class="relatedDate">{{ p['createdDate'] }}</span></li>
+        <li><a href="{{ blogBase['homeUrl'] }}/{{ p['postUrl'] }}">{{ p['postTitle'] }}</a><span class="rdate">{{ p['createdDate'] }}</span></li>
     {%- endfor %}
     </ul>
 </nav>
 {% endif %}
 {% if blogBase['needComment']==1 %}
-<button class="btn btn-block" type="button" onclick="openComments()" id="cmButton">{{ i18n['comments'] }}</button>
+<button class="cta" type="button" onclick="openComments()" id="cmButton">{{ i18n['comments'] }}</button>
 <div class="comments" id="comments"></div>
 {% endif %}
 {% endblock %}
 
 {% block script %}
 <script>
-document.getElementById("pathHome").setAttribute("d",IconList["home"]);
 {% if blogBase['showPostSource']==1 %}document.getElementById("pathIssue").setAttribute("d",IconList["github"]);{% endif %}
 {% if blogBase['commentNum']>0 -%}
     cmButton=document.getElementById("cmButton");
