@@ -16,8 +16,8 @@ from jinja2 import Environment, FileSystemLoader
 from transliterate import translit
 from collections import OrderedDict
 ######################################################################################
-i18n={"Search":"Search","switchTheme":"switch theme","home":"home","comments":"comments","run":"run ","days":" day(s)","Previous":"Previous","Next":"Next","Page":"Page {}","related":"Related posts","tags":"Tags","posts":"{} posts","recent":"Recently updated","latest":"Latest","pinned":"Pinned","words":"words","readMin":"about {} min read"}
-i18nCN={"Search":"搜索","switchTheme":"切换主题","home":"首页","comments":"评论","run":"网站运行 ","days":" 天","Previous":"上一页","Next":"下一页","Page":"第 {} 页","related":"相关文章","tags":"标签","posts":"{} 篇文章","recent":"最近更新","latest":"最新","pinned":"置顶","words":"字","readMin":"约 {} 分钟"}
+i18n={"Search":"Search","switchTheme":"switch theme","plainStyle":"minimal theme","home":"home","comments":"comments","run":"run ","days":" day(s)","Previous":"Previous","Next":"Next","Page":"Page {}","related":"Related posts","tags":"Tags","posts":"{} posts","recent":"Recently updated","latest":"Latest","pinned":"Pinned","words":"words","readMin":"about {} min read"}
+i18nCN={"Search":"搜索","switchTheme":"切换主题","plainStyle":"极简风格","home":"首页","comments":"评论","run":"网站运行 ","days":" 天","Previous":"上一页","Next":"下一页","Page":"第 {} 页","related":"相关文章","tags":"标签","posts":"{} 篇文章","recent":"最近更新","latest":"最新","pinned":"置顶","words":"字","readMin":"约 {} 分钟"}
 i18nRU={"Search":"Поиск","switchTheme": "Сменить тему","home":"Главная","comments":"Комментарии ","run":" работает ","days":" дней","Previous":"Предыдущая","Next":"Следующая","Page":"Стр. {}","related":"Похожие записи","tags":"Теги","posts":"{} записей","recent":"Недавние записи","latest":"Новое","pinned":"Закреплено","words":"слов","readMin":"~{} мин чтения"}
 # affweb: 摘要提取时跳过的套话（自我介绍 / 求关注 / 转载声明 / 平台引流）
 BOILERPLATE_RE=re.compile(

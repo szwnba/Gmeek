@@ -5,7 +5,7 @@
         <h2 class="entry-title"><a class="entry-link" href="{{ blogBase['homeUrl'] }}/{{ post['postUrl']|e }}">{{ post['postTitle']|e }}</a></h2>
         {%- if post.get('description') %}<p class="entry-desc">{{ post['description']|e }}</p>{% endif %}
         <p class="entry-meta">
-            {%- for label in post['labels'] %}<a class="chip" href="{{ blogBase['homeUrl'] }}/{{ blogBase['labelSlugMap'][label] }}" rel="tag">{{ label|e }}</a>{% endfor -%}
+            {%- for label in post['labels'] %}<a class="chip" style="--lc:{{ blogBase['labelColorDict'].get(label,'#D8DEE4') }}" href="{{ blogBase['homeUrl'] }}/{{ blogBase['labelSlugMap'][label] }}" rel="tag">{{ label|e }}</a>{% endfor -%}
             {%- if post.get('wordCount') %}<span>{{ post['wordCount'] }} {{ i18n['words'] }}</span>{% endif -%}
         </p>
     </div>

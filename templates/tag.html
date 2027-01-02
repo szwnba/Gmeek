@@ -116,6 +116,7 @@ function showList(labelsCount){
             for(label of jsonData[i]['labels']){
                 let chip=document.createElement("span");
                 chip.setAttribute("class","chip");
+                chip.style.setProperty("--lc",(jsonData['labelColorDict']&&jsonData['labelColorDict'][label])||"#D8DEE4");
                 chip.innerHTML=label;
                 meta.appendChild(chip);
             }
